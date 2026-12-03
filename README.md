@@ -30,7 +30,7 @@ For a local web server, run `python -m http.server 8000` from the project folder
 
 ## Your data and privacy
 
-Daymark stores dashboard content in this browser under `daymark-space-v1`; notes use their own `daymark-notes-v1` local storage key and the theme uses `daymark-theme-v1`. There is no server, analytics, sign-in, or automatic sync. The data stays in the browser profile on this device. Clearing the browser's site data removes it, and another browser or device will not have a copy. Use **Backup** to download a portable copy before clearing site data or switching browsers. Backup files include private notes and finance records; keep them somewhere private.
+Daymark stores dashboard content in this browser under `daymark-space-v1`; notes use their own `daymark-notes-v1` local storage key and the theme uses `daymark-theme-v2`. The earlier `daymark-theme-v1` value is left untouched. There is no server, analytics, sign-in, or automatic sync. The data stays in the browser profile on this device. Clearing the browser's site data removes it, and another browser or device will not have a copy. Use **Backup** to download a portable copy before clearing site data or switching browsers. Backup files include private notes and finance records; keep them somewhere private.
 
 From the Notes section, choose **Export to repo** to save a Markdown snapshot. In browsers with a file save picker, choose this repository's `notes` folder; otherwise the file downloads to your default Downloads folder and you can move it into `notes/`. Export creates a snapshot and does not automatically commit or sync browser edits to GitHub. Notes typed into the app are private to that browser until exported.
 
@@ -41,14 +41,18 @@ The sample tasks, goals, and list entries are starter content. Remove them in th
 | File | Purpose |
 | --- | --- |
 | `index.html` | Page structure, labels, and dashboard sections |
-| `styles.css` | Colors, layout, responsive rules, and visual design |
+| `styles.css` | Base layout, responsive rules, and component styling |
+| `premium.css` | Dark-first graphite, rosewood, and liquid-glass theme |
 | `app.js` | Rendering, interactions, starter content, and local persistence |
 | `notes/` | Destination for Markdown exports of your notes |
 | `docs/PRODUCT_NOTES.md` | Product direction and ideas for future development |
+| `design/` | Reviewed design guidance and the rules for validating future visual changes |
 
 ## Customize the look
 
-Edit the CSS variables at the start of `styles.css` to adjust the colors. Daymark uses locally available system text and Georgia for a familiar, bookish feel; it does not fetch fonts from an external service. The paper texture and muted olive and clay palette are CSS only.
+Daymark opens in dark mode. The switch remembers your next choice in this browser. The light theme uses softened mineral gray instead of stark white. Its graphite base, muted rosewood accents, and liquid-glass surfaces are CSS only. System text and Georgia keep the interface local, without external font requests.
+
+Visual changes follow [`design/AGENTS.md`](design/AGENTS.md) and the applicable local skill references. Review those standards before and after each design change; keep their security scope and source notes in [`design/INSTALL_NOTES.md`](design/INSTALL_NOTES.md).
 
 ## Email and finance
 

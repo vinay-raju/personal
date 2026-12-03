@@ -34,7 +34,7 @@ const seed = {
 let data;
 try { const stored = JSON.parse(localStorage.getItem(KEY) || '{}'); data = { ...structuredClone(seed), ...stored, finance: { ...seed.finance, ...(stored.finance || {}) } }; } catch { data = structuredClone(seed); }
 const NOTES_KEY = 'daymark-notes-v1';
-const THEME_KEY = 'daymark-theme-v1';
+const THEME_KEY = 'daymark-theme-v2';
 let notes = [];
 try { notes = JSON.parse(localStorage.getItem(NOTES_KEY) || '[]'); if (!Array.isArray(notes)) notes = []; } catch { notes = []; }
 let editingNoteId = null;
@@ -49,7 +49,23 @@ function toast(message) {
   clearTimeout(toast.timer); toast.timer = setTimeout(() => node.classList.remove('show'), 2300);
 }
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char])); }
+function safeImageURL(value) {
+  try {
+    const url = new URL(String(value), window.location.href);
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+function renderHome() {
+  const total = data.tasks.length;
+  const done = data.tasks.filter(task => task.done).length;
+  const percent = total ? Math.round(done / total * 100) : 0;
+  $('#home-task-percent').textContent = `${percent}%`;
+  $('#home-task-count').textContent = `${done} of ${total} ${total === 1 ? 'task' : 'tasks'} complete`;
+  $('#home-task-orbit').style.setProperty('--progress', `${percent}%`);
+  $('#home-task-orbit').setAttribute('aria-valuenow', percent);
+}
 function renderTasks() {
+  renderHome();
   const open = data.tasks.filter(task => !task.done);
   $('#nav-task-count').textContent = open.length;
   $('#task-preview').innerHTML = open.slice(0, 4).map(task => taskMarkup(task, false)).join('') || '<div class="empty-state">All clear for now. Enjoy the breathing room.</div>';
@@ -67,7 +83,7 @@ function renderGoals() {
   const goalHtml = period => {
     const items = goalItems(period), done = items.filter(item => item.done).length;
     const percent = items.length ? Math.round(done / items.length * 100) : 0;
-    return `<article class="panel period-card"><div class="period-title"><span class="period-icon">${icons[period]}</span><div><h3>${period}</h3><p>${period === 'Daily' ? 'A little intention for today' : `Keep moving at your own pace`}</p></div></div>${items.length ? `<div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div>${items.map(goal => `<div class="period-goal"><input class="task-check" type="checkbox" data-goal="${goal.id}" ${goal.done ? 'checked' : ''} aria-label="Complete ${escapeHtml(goal.text)}"><span class="goal-text ${goal.done ? 'completed' : ''}">${escapeHtml(goal.text)}</span><button class="goal-meter" data-remove-goal="${goal.id}" title="Remove goal">×</button></div>`).join('')}` : `<div class="empty-state">No ${period.toLowerCase()} goals yet. Add one when you're ready.</div>`}</article>`;
+    return `<article class="panel period-card"><div class="period-title"><span class="period-icon" aria-hidden="true">${icons[period]}</span><div><h3>${period}</h3><p>${period === 'Daily' ? 'A little intention for today' : `Keep moving at your own pace`}</p></div></div>${items.length ? `<div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div>${items.map(goal => `<div class="period-goal"><input class="task-check" type="checkbox" data-goal="${goal.id}" ${goal.done ? 'checked' : ''} aria-label="Complete ${escapeHtml(goal.text)}"><span class="goal-text ${goal.done ? 'completed' : ''}">${escapeHtml(goal.text)}</span><button class="goal-meter" type="button" data-remove-goal="${goal.id}" aria-label="Remove goal: ${escapeHtml(goal.text)}" title="Remove goal">×</button></div>`).join('')}` : `<div class="empty-state">No ${period.toLowerCase()} goals yet. Add one when you're ready.</div>`}</article>`;
   };
   $('#goal-periods').innerHTML = periods.map(goalHtml).join('');
   const preview = [...data.goals].slice(0, 3);
@@ -77,7 +93,7 @@ function renderGoals() {
   }).join('') : '<div class="empty-state">Add a goal to get started.</div>';
 }
 function renderVision() {
-  $('#vision-grid').innerHTML = data.vision.length ? data.vision.map(item => `<article class="vision-card">${item.image ? `<img src="${escapeHtml(item.image)}" alt="Vision board inspiration" onerror="this.style.display='none'">` : '<span class="vision-spark">✳</span>'}<button class="vision-delete" data-delete-vision="${item.id}" aria-label="Remove note">×</button><p>${escapeHtml(item.text)}</p><small>${escapeHtml(item.tag || 'A LITTLE INSPIRATION')}</small></article>`).join('') : '<div class="life-empty">Your board is waiting for a little inspiration.</div>';
+  $('#vision-grid').innerHTML = data.vision.length ? data.vision.map(item => { const image = safeImageURL(item.image); return `<article class="vision-card">${image ? `<img src="${escapeHtml(image)}" alt="" width="640" height="400" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="vision-spark" aria-hidden="true">✳</span>'}<button class="vision-delete" type="button" data-delete-vision="${item.id}" aria-label="Remove inspiration: ${escapeHtml(item.text)}">×</button><p>${escapeHtml(item.text)}</p><small>${escapeHtml(item.tag || 'A LITTLE INSPIRATION')}</small></article>`; }).join('') : '<div class="life-empty">Your board is waiting for a little inspiration.</div>';
 }
 function renderLife() {
   const items = data.life.filter(item => item.kind === lifeFilter);
@@ -151,8 +167,13 @@ function render() { renderTasks(); renderGoals(); renderVision(); renderLife(); 
 function navigate(view) {
   const target = document.getElementById(`view-${view}`); if (!target) return;
   $$('.view').forEach(section => section.classList.toggle('active-view', section === target));
-  $$('.nav-link').forEach(link => link.classList.toggle('active', link.dataset.view === view));
-  const label = { home: 'OVERVIEW', tasks: 'MY TASKS', notes: 'NOTES', goals: 'GOALS', finance: 'FINANCE', calendar: 'CALENDAR', review: 'WEEKLY REVIEW', backup: 'BACKUP', inspiration: 'INSPIRATION', life: 'LIFE LIST' }[view];
+  $$('.nav-link').forEach(link => {
+    const active = link.dataset.view === view;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  const label = { home: 'Overview', tasks: 'My tasks', notes: 'Notes', goals: 'Goals', finance: 'Finance', calendar: 'Calendar', review: 'Weekly review', backup: 'Backup', inspiration: 'Inspiration', life: 'Life list' }[view];
   $('#breadcrumb-current').textContent = label; history.replaceState(null, '', `#${view}`); window.scrollTo(0, 0);
 }
 function addTask(text, category = 'Personal') { data.tasks.unshift({ id: Date.now(), text: text.trim(), category, done: false }); save(); renderTasks(); }
@@ -167,7 +188,7 @@ function addGoal() {
 function addVision() {
   const text = prompt('What would you like to remember, dream about, or make space for?'); if (!text?.trim()) return;
   const image = prompt('Optional: paste an image URL, or leave blank.');
-  data.vision.unshift({ id: Date.now(), text: text.trim(), image: image?.trim() || '', tag: 'A LITTLE INSPIRATION' }); save(); renderVision();
+  data.vision.unshift({ id: Date.now(), text: text.trim(), image: image?.trim() || '', tag: 'A little inspiration' }); save(); renderVision();
 }
 function addLife() {
   const text = prompt(`Add something to your ${lifeFilter.toLowerCase()} list:`); if (!text?.trim()) return;
@@ -181,46 +202,47 @@ $('#event-date').value = localDate();
 function setTheme(theme) {
   const dark = theme === 'dark';
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#1c1b20' : '#f8f7f3';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#212121' : '#d2d1ce';
   $('#theme-icon').textContent = dark ? '☀' : '☾';
   $('#theme-toggle').setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} mode`);
+  $('#theme-toggle').setAttribute('aria-pressed', String(dark));
   $('#theme-toggle').title = `Switch to ${dark ? 'light' : 'dark'} mode`;
   $('.theme-label').textContent = dark ? 'Light mode' : 'Dark mode';
 }
-setTheme(localStorage.getItem(THEME_KEY) || 'light');
+setTheme(localStorage.getItem(THEME_KEY) || 'dark');
 render();
 
 document.addEventListener('click', event => {
   const nav = event.target.closest('[data-view]');
-  if (nav) { event.preventDefault(); navigate(nav.dataset.view); }
+  if (nav && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) { event.preventDefault(); navigate(nav.dataset.view); }
   const filter = event.target.closest('[data-filter]');
-  if (filter) { taskFilter = filter.dataset.filter; $$('.filter-chip').forEach(chip => chip.classList.toggle('selected', chip === filter)); renderTasks(); }
+  if (filter) { taskFilter = filter.dataset.filter; $$('.filter-chip').forEach(chip => { const active = chip === filter; chip.classList.toggle('selected', active); chip.setAttribute('aria-pressed', String(active)); }); renderTasks(); }
   const tab = event.target.closest('[data-list]');
-  if (tab) { lifeFilter = tab.dataset.list; $$('.life-tab').forEach(button => button.classList.toggle('selected', button === tab)); renderLife(); }
+  if (tab) { lifeFilter = tab.dataset.list; $$('.life-tab').forEach(button => { const active = button === tab; button.classList.toggle('selected', active); button.setAttribute('aria-pressed', String(active)); }); renderLife(); }
   const delTask = event.target.closest('[data-delete-task]');
-  if (delTask) { data.tasks = data.tasks.filter(task => task.id !== Number(delTask.dataset.deleteTask)); save(); renderTasks(); }
+  if (delTask && confirm('Delete this task? This cannot be undone.')) { data.tasks = data.tasks.filter(task => task.id !== Number(delTask.dataset.deleteTask)); save(); renderTasks(); }
   const delGoal = event.target.closest('[data-remove-goal]');
-  if (delGoal) { data.goals = data.goals.filter(goal => goal.id !== Number(delGoal.dataset.removeGoal)); save(); renderGoals(); }
+  if (delGoal && confirm('Delete this goal? This cannot be undone.')) { data.goals = data.goals.filter(goal => goal.id !== Number(delGoal.dataset.removeGoal)); save(); renderGoals(); }
   const delVision = event.target.closest('[data-delete-vision]');
-  if (delVision) { data.vision = data.vision.filter(item => item.id !== Number(delVision.dataset.deleteVision)); save(); renderVision(); }
+  if (delVision && confirm('Delete this vision board item? This cannot be undone.')) { data.vision = data.vision.filter(item => item.id !== Number(delVision.dataset.deleteVision)); save(); renderVision(); }
   const delLife = event.target.closest('[data-delete-life]');
-  if (delLife) { data.life = data.life.filter(item => item.id !== Number(delLife.dataset.deleteLife)); save(); renderLife(); }
+  if (delLife && confirm('Delete this list item? This cannot be undone.')) { data.life = data.life.filter(item => item.id !== Number(delLife.dataset.deleteLife)); save(); renderLife(); }
   const editNote = event.target.closest('[data-edit-note]');
   if (editNote) { const note = notes.find(item => item.id === Number(editNote.dataset.editNote)); if (note) { editingNoteId = note.id; $('#note-title').value = note.title; $('#note-body').value = note.body; $('#note-tags').value = (note.tags || []).join(', '); $('#note-editing-label').textContent = 'Editing an existing note'; $('#save-note').textContent = 'Update note'; $('#cancel-note').hidden = false; $('#note-title').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }
   const delNote = event.target.closest('[data-delete-note]');
-  if (delNote) { notes = notes.filter(note => note.id !== Number(delNote.dataset.deleteNote)); saveNotes(); renderNotes(); }
+  if (delNote && confirm('Delete this note? This cannot be undone.')) { notes = notes.filter(note => note.id !== Number(delNote.dataset.deleteNote)); saveNotes(); renderNotes(); }
   const delTransaction = event.target.closest('[data-delete-transaction]');
-  if (delTransaction) { data.finance.transactions = data.finance.transactions.filter(item => item.id !== Number(delTransaction.dataset.deleteTransaction)); save(); renderFinance(); }
+  if (delTransaction && confirm('Delete this transaction? This cannot be undone.')) { data.finance.transactions = data.finance.transactions.filter(item => item.id !== Number(delTransaction.dataset.deleteTransaction)); save(); renderFinance(); }
   const delSavings = event.target.closest('[data-delete-savings]');
-  if (delSavings) { data.finance.savings = data.finance.savings.filter(item => item.id !== Number(delSavings.dataset.deleteSavings)); save(); renderFinance(); }
+  if (delSavings && confirm('Delete this savings goal? This cannot be undone.')) { data.finance.savings = data.finance.savings.filter(item => item.id !== Number(delSavings.dataset.deleteSavings)); save(); renderFinance(); }
   const delCategoryBudget = event.target.closest('[data-delete-category-budget]');
-  if (delCategoryBudget) { delete data.finance.categoryBudgets[delCategoryBudget.dataset.deleteCategoryBudget]; save(); renderFinance(); }
+  if (delCategoryBudget && confirm('Delete this category limit? This cannot be undone.')) { delete data.finance.categoryBudgets[delCategoryBudget.dataset.deleteCategoryBudget]; save(); renderFinance(); }
   const delBill = event.target.closest('[data-delete-bill]');
-  if (delBill) { data.finance.bills = data.finance.bills.filter(item => item.id !== Number(delBill.dataset.deleteBill)); save(); renderFinance(); }
+  if (delBill && confirm('Delete this recurring bill? This cannot be undone.')) { data.finance.bills = data.finance.bills.filter(item => item.id !== Number(delBill.dataset.deleteBill)); save(); renderFinance(); }
   const contribute = event.target.closest('[data-contribute]');
   if (contribute) { const goal = data.finance.savings.find(item => item.id === Number(contribute.dataset.contribute)); const amount = Number(prompt(`How much are you adding to ${goal?.name || 'this goal'}?`)); if (goal && amount > 0) { goal.saved = Number(goal.saved) + amount; save(); renderFinance(); } }
   const delEvent = event.target.closest('[data-delete-event]');
-  if (delEvent) { data.calendar = data.calendar.filter(item => item.id !== Number(delEvent.dataset.deleteEvent)); save(); renderCalendar(); }
+  if (delEvent && confirm('Delete this calendar item? This cannot be undone.')) { data.calendar = data.calendar.filter(item => item.id !== Number(delEvent.dataset.deleteEvent)); save(); renderCalendar(); }
   if (event.target.closest('#export-notes')) exportNotes();
   if (event.target.closest('#backup-export')) downloadBackup();
   if (event.target.closest('#cancel-note')) resetNoteForm();
@@ -280,7 +302,7 @@ $('#review-form').addEventListener('submit', event => {
   save(); renderReview(); toast('Weekly review saved.');
 });
 function downloadBackup() {
-  const payload = { app: 'Daymark', version: 1, exportedAt: new Date().toISOString(), data, notes, theme: localStorage.getItem(THEME_KEY) || 'light' };
+  const payload = { app: 'Daymark', version: 1, exportedAt: new Date().toISOString(), data, notes, theme: localStorage.getItem(THEME_KEY) || 'dark' };
   const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })); link.download = `daymark-backup-${new Date().toISOString().slice(0, 10)}.json`; link.click(); URL.revokeObjectURL(link.href); toast('Backup downloaded. Keep it somewhere private.');
 }
 $('#backup-file').addEventListener('change', async event => {

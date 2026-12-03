@@ -1,0 +1,3 @@
+# Repository guidance
+
+For any proposed change to the app's visual design, layout, styling, or visual assets, first read `design/AGENTS.md` and every applicable skill/reference under `design/`. Treat those references as the project design standards, not optional inspiration; validate the proposed change against them before editing and validate the result against them again. Keep the user's explicit product and style requirements as constraints. The user cleared the documented security review for the current redesign on 2026-12-03; this clearance does not authorize installing tools or changing the skill sources. Reassess source changes separately.
