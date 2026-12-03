@@ -15,15 +15,24 @@ For a local web server, run `python -m http.server 8000` from the project folder
 
 - **Overview:** a daily snapshot, quick task entry, goal progress, focus note, and rotating reminders.
 - **My tasks:** add personal, work, and home tasks; filter by category; mark complete; and remove tasks.
+- **Notes:** write, edit, search, and delete longer notes in a collection separate from tasks and goals.
+- **Notes organization:** add comma separated tags, search them, or filter the collection by tag.
 - **Goals:** organize intentions by daily, weekly, monthly, quarterly, and yearly rhythm. Check goals off to update progress bars.
+- **Finance:** manually log income and expenses, set monthly and category spending limits, track recurring bills by month, and follow savings goals. Choose INR, USD, EUR, or GBP.
+- **Plans and routines:** save dated events and daily, weekly, or monthly reminders; view the next 30 days.
+- **Weekly review:** keep a dated check-in with wins, lessons, and priorities for the coming week.
+- **Backup and restore:** download a JSON backup or restore it in another browser. Restoring replaces the current browser data.
 - **Inspiration:** collect vision board notes and optionally attach an image by URL.
 - **Life list:** keep separate watch, read, and try lists; mark items complete and remove them.
 - **Responsive layout:** sidebar navigation on wide screens and a compact navigation bar on phones.
+- **Dark mode:** use the switch in the top bar; your preference is remembered in this browser.
 - **Local persistence:** your entries are saved in this browser using `localStorage`.
 
 ## Your data and privacy
 
-Daymark stores its content in this browser under the `daymark-space-v1` local storage key. There is no server, analytics, sign-in, or automatic sync. The data stays in the browser profile on this device. Clearing the browser's site data removes it, and another browser or device will not have a copy. Export or back up your data before clearing site data if you want to keep it.
+Daymark stores dashboard content in this browser under `daymark-space-v1`; notes use their own `daymark-notes-v1` local storage key and the theme uses `daymark-theme-v1`. There is no server, analytics, sign-in, or automatic sync. The data stays in the browser profile on this device. Clearing the browser's site data removes it, and another browser or device will not have a copy. Use **Backup** to download a portable copy before clearing site data or switching browsers. Backup files include private notes and finance records; keep them somewhere private.
+
+From the Notes section, choose **Export to repo** to save a Markdown snapshot. In browsers with a file save picker, choose this repository's `notes` folder; otherwise the file downloads to your default Downloads folder and you can move it into `notes/`. Export creates a snapshot and does not automatically commit or sync browser edits to GitHub. Notes typed into the app are private to that browser until exported.
 
 The sample tasks, goals, and list entries are starter content. Remove them in the interface or replace them in the `seed` object at the top of `app.js`. New work should preserve the stored data shape or include a migration when changing it.
 
@@ -34,23 +43,26 @@ The sample tasks, goals, and list entries are starter content. Remove them in th
 | `index.html` | Page structure, labels, and dashboard sections |
 | `styles.css` | Colors, layout, responsive rules, and visual design |
 | `app.js` | Rendering, interactions, starter content, and local persistence |
+| `notes/` | Destination for Markdown exports of your notes |
 | `docs/PRODUCT_NOTES.md` | Product direction and ideas for future development |
 
 ## Customize the look
 
-Edit the CSS variables at the start of `styles.css` to adjust the colors. The current type uses DM Sans and Playfair Display from Google Fonts, with the browser's sans-serif fallback if those fonts are unavailable. Change the font links in `index.html` to use other typefaces or remove the external font connection.
+Edit the CSS variables at the start of `styles.css` to adjust the colors. Daymark uses locally available system text and Georgia for a familiar, bookish feel; it does not fetch fonts from an external service. The paper texture and muted olive and clay palette are CSS only.
 
 ## Email and finance
 
 The inbox card is a placeholder and does not read email. Connecting an inbox requires a service, OAuth consent, a secure backend for credentials, and clear choices about which messages to display. Do not put email credentials or API keys in `app.js`.
 
-There is not yet a finance section. A useful first version could track monthly budgets or manually entered savings goals without connecting a bank. Bank connections involve sensitive financial data and should be designed with a secure provider and server side token handling.
+Finance is manual and local. It does not connect to your bank or verify figures. Recurring bills are reminders with a per-month paid checkbox; the app does not automatically add transactions or send alerts. Bank connections involve sensitive financial data and should be designed with a secure provider and server side token handling.
 
 ## Limitations
 
 - Data is device and browser specific; it is not synced or encrypted by this app.
 - Vision board image URLs need to be publicly reachable, and some image hosts block embedding.
 - The email card is informational only; no email integration is configured.
+- Calendar routines are shown in the app; they do not trigger operating system notifications.
+- Finance records are manual and are not financial advice or bank-verified balances.
 - This is a starter app, not a hosted service. Publishing it makes the static page public, but each visitor's local data remains in their own browser.
 
 See [Product notes](docs/PRODUCT_NOTES.md) for a suggested roadmap and content structure.
